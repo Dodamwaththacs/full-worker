@@ -1,0 +1,39 @@
+name = "full-worker"
+main = "src/index.ts"
+compatibility_date = "2026-03-10"
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "NOTES_CACHE"
+id = "6d45b9aa3d424d20ac7afd22295a8a05"
+preview_id = "dc4644c9ad3e42fa8f8796dd6248d868"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "smart-file-notes-db"
+database_id = "3bc87258-5881-4a2b-ab70-df6e05ada028"
+
+[[r2_buckets]]
+binding = "FILES_BUCKET"
+bucket_name = "smart-file-notes-files"
+preview_bucket_name = "smart-file-notes-files-preview"
+
+[[queues.producers]]
+binding = "FILE_QUEUE"
+queue = "smart-file-notes-queue"
+
+[[queues.consumers]]
+queue = "smart-file-notes-queue"
+max_batch_size = 10
+max_batch_timeout = 5
+max_retries = 3
+
+[[durable_objects.bindings]]
+name = "NOTE_VIEWS"
+class_name = "NoteViewCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NoteViewCounter"]
