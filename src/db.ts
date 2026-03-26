@@ -1,4 +1,4 @@
-import type { Env, NoteRecord } from './types';
+import type { Env, NoteListItem, NoteRecord } from './types';
 
 const NOTE_COLUMNS =
 	'id, title, content, file_url, file_key, file_size, file_type, file_status, created_at, processed_at';
@@ -25,6 +25,19 @@ export async function createNote(
 		created_at: input.createdAt,
 		processed_at: null,
 	};
+}
+
+export async function listRecentNotes(env: Env, limit = 50): Promise<NoteListItem[]> {
+	const { results } = await env.DB.prepare(
+		`SELECT id, title, created_at, file_status
+		 FROM notes
+		 ORDER BY created_at DESC
+		 LIMIT ?`,
+	)
+		.bind(limit)
+		.run<NoteListItem>();
+
+	return results ?? [];
 }
 
 export async function getNoteById(env: Env, noteId: string): Promise<NoteRecord | null> {

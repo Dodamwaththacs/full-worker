@@ -13,6 +13,15 @@ type CreatedNoteResponse = {
 	};
 };
 
+type ListNotesResponse = {
+	notes: Array<{
+		id: string;
+		title: string;
+		created_at: string;
+		file_status: string;
+	}>;
+};
+
 async function resetSchema(): Promise<void> {
 	await env.DB.prepare('DROP TABLE IF EXISTS notes').run();
 	await env.DB.prepare(`
@@ -96,6 +105,28 @@ describe('Smart File Notes API', () => {
 		expect(body.note.title).toBe('Intro');
 		expect(body.note.content).toBe('Cloudflare stack');
 		expect(body.note.created_at).toBeTruthy();
+	});
+
+	it('lists recent notes with GET /notes', async () => {
+		const first = await createNoteViaApi('First', 'Oldest');
+		const second = await createNoteViaApi('Second', 'Middle');
+		const third = await createNoteViaApi('Third', 'Newest');
+
+		const response = await SELF.fetch('https://full-worker.chamikasandun3131.workers.dev/notes');
+		expect(response.status).toBe(200);
+		const body = (await response.json()) as ListNotesResponse;
+
+		expect(Array.isArray(body.notes)).toBe(true);
+		expect(body.notes.length).toBeGreaterThanOrEqual(3);
+
+		const latestThree = body.notes.slice(0, 3);
+		expect(latestThree.map((note) => note.id)).toEqual([third.note.id, second.note.id, first.note.id]);
+		expect(latestThree[0]).toMatchObject({
+			id: third.note.id,
+			title: 'Third',
+			file_status: 'none',
+		});
+		expect(latestThree[0].created_at).toBeTruthy();
 	});
 
 	it('reads note from D1 then KV cache with GET /notes/:id', async () => {

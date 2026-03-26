@@ -12,6 +12,7 @@ A beginner-friendly Cloudflare Workers backend that combines:
 ## Endpoints
 
 - `POST /notes`
+- `GET /notes`
 - `GET /notes/:id`
 - `POST /upload`
 - `GET /notes/:id/view`
@@ -40,6 +41,12 @@ Create note:
 curl -X POST http://127.0.0.1:8787/notes \
   -H "content-type: application/json" \
   -d '{"title":"First note","content":"Hello Cloudflare"}'
+```
+
+List recent notes:
+
+```bash
+curl http://127.0.0.1:8787/notes
 ```
 
 Get note by ID:
@@ -71,7 +78,8 @@ curl http://127.0.0.1:8787/files/<URL_ENCODED_FILE_KEY>
 ## Request flow
 
 1. `POST /notes` writes note to D1 and caches it in KV.
-2. `GET /notes/:id` reads KV first, falls back to D1, then refreshes KV.
-3. `POST /upload` stores file in R2, updates note in D1 as `pending`, and enqueues a background job.
-4. Queue consumer reads file from R2, extracts metadata (`size`, `content type`), updates D1 to `processed`, and invalidates KV cache.
-5. `GET /notes/:id/view` sends request to note-specific Durable Object instance and returns the incremented count.
+2. `GET /notes` returns the latest note titles and metadata for list views.
+3. `GET /notes/:id` reads KV first, falls back to D1, then refreshes KV.
+4. `POST /upload` stores file in R2, updates note in D1 as `pending`, and enqueues a background job.
+5. Queue consumer reads file from R2, extracts metadata (`size`, `content type`), updates D1 to `processed`, and invalidates KV cache.
+6. `GET /notes/:id/view` sends request to note-specific Durable Object instance and returns the incremented count.

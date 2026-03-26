@@ -11,6 +11,13 @@ export interface NoteRecord {
 	processed_at: string | null;
 }
 
+export interface NoteListItem {
+	id: string;
+	title: string;
+	created_at: string;
+	file_status: string;
+}
+
 export type FileQueueMessage = {
 	type: 'process_file';
 	fileKey: string;

@@ -1,9 +1,10 @@
-import { createNote, getNoteById, updateNoteUploadPending } from './db';
+import { createNote, getNoteById, listRecentNotes, updateNoteUploadPending } from './db';
 import { NoteViewCounter } from './durableObject';
 import { processQueueBatch } from './queueConsumer';
 import type { Env, FileQueueMessage, NoteRecord } from './types';
 
 const NOTE_CACHE_TTL_SECONDS = 300;
+const RECENT_NOTES_LIMIT = 50;
 const ALLOWED_ORIGINS = ['*'];
 
 function noteCacheKey(noteId: string): string {
@@ -124,6 +125,11 @@ async function handleCreateNote(request: Request, env: Env): Promise<Response> {
 
 	await writeNoteCache(env, note);
 	return jsonResponse({ note }, { status: 201 });
+}
+
+async function handleListNotes(env: Env): Promise<Response> {
+	const notes = await listRecentNotes(env, RECENT_NOTES_LIMIT);
+	return jsonResponse({ notes });
 }
 
 async function handleGetNote(noteId: string, env: Env): Promise<Response> {
@@ -275,6 +281,10 @@ export default {
 
 			if (request.method === 'OPTIONS') {
 				return withCors(request, new Response(null, { status: 204 }));
+			}
+
+			if (request.method === 'GET' && url.pathname === '/notes') {
+				return withCors(request, await handleListNotes(env));
 			}
 
 			if (request.method === 'POST' && url.pathname === '/notes') {
